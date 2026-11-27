@@ -132,6 +132,74 @@ class TestCLISubprocess:
         assert lint_res.returncode == 0, lint_res.stderr
         assert "findings" in json.loads(lint_res.stdout)
 
+    def test_new_groups_help(self) -> None:
+        for args, expected in (
+            (["lom", "--help"], "describe"),
+            (["device", "--help"], "set-display"),
+            (["set", "--help"], "locators"),
+            (["set", "group", "--help"], "--track-index"),
+            (["set", "locators", "--help"], "--locators-json"),
+            (["set", "shape", "--help"], "--curved"),
+        ):
+            res = self._run(args)
+            assert res.returncode == 0, res.stderr
+            assert expected in res.stdout
+
+    def test_set_locators_and_shape_dry_run_subprocess(self, tmp_path: Path) -> None:
+        src = _write_minimal_als(tmp_path / "in.als")
+        out = tmp_path / "out.als"
+        sess = tmp_path / "session.json"
+
+        loc_res = self._run(
+            [
+                "--json",
+                "--dry-run",
+                "--session",
+                str(sess),
+                "set",
+                "locators",
+                "--path",
+                str(src),
+                "--out",
+                str(out),
+                "--locators-json",
+                '[{"time":0,"name":"Intro"}]',
+            ]
+        )
+        assert loc_res.returncode == 0, loc_res.stderr
+        assert json.loads(loc_res.stdout)
+        assert not out.exists()
+        assert not sess.exists()
+
+        shape_res = self._run(
+            [
+                "--json",
+                "--dry-run",
+                "--session",
+                str(sess),
+                "set",
+                "shape",
+                "--path",
+                str(src),
+                "--out",
+                str(out),
+                "--track-index",
+                "0",
+                "--target",
+                "mixer.volume",
+                "--shape",
+                "scurve",
+                "--from",
+                "0.2",
+                "--to",
+                "0.85",
+            ]
+        )
+        assert shape_res.returncode == 0, shape_res.stderr
+        assert json.loads(shape_res.stdout)
+        assert not out.exists()
+        assert not sess.exists()
+
 
 def test_session_dry_run_via_cli_runner(tmp_path: Path) -> None:
     sess = tmp_path / "sess.json"

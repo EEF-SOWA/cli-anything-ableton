@@ -53,6 +53,100 @@ def write_automation(
     return run_ableton_cli(args, dry_run=dry_run)["result"]
 
 
+def create_group(
+    path: str,
+    out: str,
+    name: str,
+    track_indices: list[int] | tuple[int, ...],
+    *,
+    color: int = 0,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    args = ["set", "group", "create", "--path", path, "--out", out, "--name", name]
+    for idx in track_indices:
+        args.extend(["--track-index", str(idx)])
+    args.extend(["--color", str(color)])
+    return run_ableton_cli(args, dry_run=dry_run)["result"]
+
+
+def replace_locators(
+    path: str,
+    out: str,
+    locators_json: str,
+    *,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    args = [
+        "set",
+        "locators",
+        "replace",
+        "--path",
+        path,
+        "--out",
+        out,
+        "--locators-json",
+        locators_json,
+    ]
+    return run_ableton_cli(args, dry_run=dry_run)["result"]
+
+
+def shape_automation(
+    path: str,
+    out: str,
+    target: str,
+    shape: str,
+    from_value: float,
+    to_value: float,
+    *,
+    start: float = 0.0,
+    length: float = 4.0,
+    resolution: int = 16,
+    rate: float = 1.0,
+    curved: bool = False,
+    track_index: int | None = None,
+    track_name: str | None = None,
+    return_track_index: int | None = None,
+    main: bool = False,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    args = [
+        "set",
+        "automation",
+        "shape",
+        "--path",
+        path,
+        "--out",
+        out,
+        "--target",
+        target,
+        "--shape",
+        shape,
+        "--from",
+        str(from_value),
+        "--to",
+        str(to_value),
+        "--start",
+        str(start),
+        "--length",
+        str(length),
+        "--resolution",
+        str(resolution),
+        "--rate",
+        str(rate),
+    ]
+    if curved:
+        args.append("--curved")
+    if track_index is not None:
+        args.extend(["--track-index", str(track_index)])
+    if track_name is not None:
+        args.extend(["--track-name", track_name])
+    if return_track_index is not None:
+        args.extend(["--return-track-index", str(return_track_index)])
+    if main:
+        args.append("--main")
+    return run_ableton_cli(args, dry_run=dry_run)["result"]
+
+
 def list_schema_types(
     app_path: Path | None = None,
     *,
