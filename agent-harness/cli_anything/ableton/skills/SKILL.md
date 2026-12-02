@@ -28,5 +28,10 @@ cli-anything-ableton --json device select Peak --track-index 0 --device-index 0 
 cli-anything-ableton --json device insert "EQ Eight" --track-index 0
 cli-anything-ableton --json device delete --track-index 0 --device-index 0
 cli-anything-ableton --json plugins list --format vst3
+cli-anything-ableton --json menu list --query Save     # Headless Live menu bar via agent-desktop
+cli-anything-ableton --json menu save                  # File > Save Live Set (supports --dry-run)
+cli-anything-ableton --json menu export                # File > Export Audio/Video...
+cli-anything-ableton --json menu freeze                # Edit > Freeze Track
+cli-anything-ableton --json menu bounce                # Edit > Bounce Track in Place
 cli-anything-ableton --json live ping                  # Forward to AbletonCliRemote
 ```

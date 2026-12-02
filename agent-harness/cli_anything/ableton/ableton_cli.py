@@ -11,7 +11,7 @@ from typing import Any
 import click
 
 from cli_anything.ableton import __version__
-from cli_anything.ableton.core import backend, liveset, plugins_db
+from cli_anything.ableton.core import backend, desktop_menu, liveset, plugins_db
 from cli_anything.ableton.core.session import (
     DEFAULT_SESSION_PATH,
     SessionState,
@@ -704,6 +704,69 @@ def device_delete_cmd(ctx: _Ctx, **opts: Any) -> None:
         _fail(ctx, exc)
 
 
+# ── Headless Menu Bar (agent-desktop) ─────────────────────────────────
+
+
+@cli.group("menu")
+def menu_group() -> None:
+    """Trigger Ableton Live menu bar items headlessly via agent-desktop (Save, Export, Freeze...)."""
+
+
+@menu_group.command("list")
+@click.option("--query", default=None, help="Filter menu items by substring.")
+@click.option("--enabled-only", is_flag=True, help="Show only enabled menu items.")
+@click.option("--app", "app_name", default="Live", help="Target app name (default: Live).")
+@click.pass_obj
+def menu_list_cmd(ctx: _Ctx, query: str | None, enabled_only: bool, app_name: str) -> None:
+    try:
+        _emit(
+            ctx,
+            desktop_menu.list_menu_items(
+                query=query, enabled_only=enabled_only, app_name=app_name
+            ),
+        )
+    except Exception as exc:
+        _fail(ctx, exc)
+
+
+@menu_group.command("click")
+@click.argument("menu_name")
+@click.argument("item_name")
+@click.option("--app", "app_name", default="Live", help="Target app name (default: Live).")
+@click.pass_obj
+def menu_click_cmd(ctx: _Ctx, menu_name: str, item_name: str, app_name: str) -> None:
+    """Click an arbitrary Ableton Live menu bar item (e.g. `menu click File "Save Live Set"`)."""
+    try:
+        _emit(
+            ctx,
+            desktop_menu.click_menu_item(
+                menu_name, item_name, app_name=app_name, dry_run=ctx.dry_run
+            ),
+        )
+    except Exception as exc:
+        _fail(ctx, exc)
+
+
+def _register_menu_preset(cmd_name: str, menu_name: str, item_name: str) -> None:
+    @menu_group.command(cmd_name, help=f"Trigger `{menu_name} > {item_name}` via agent-desktop.")
+    @click.option("--app", "app_name", default="Live", help="Target app name (default: Live).")
+    @click.pass_obj
+    def _preset_cmd(ctx: _Ctx, app_name: str) -> None:
+        try:
+            _emit(
+                ctx,
+                desktop_menu.click_menu_item(
+                    menu_name, item_name, app_name=app_name, dry_run=ctx.dry_run
+                ),
+            )
+        except Exception as exc:
+            _fail(ctx, exc)
+
+
+for _preset_cmd_name, (_m_name, _i_name) in desktop_menu.MENU_PRESETS.items():
+    _register_menu_preset(_preset_cmd_name, _m_name, _i_name)
+
+
 # ── Live Runtime passthrough ──────────────────────────────────────────
 
 
@@ -739,6 +802,7 @@ def repl(ctx: _Ctx) -> None:
         "set inspect|lint|diff|tempo|automation|group|locators|shape|schema": "Offline .als & Live 12 schema tools",
         "lom get|set|call|query|describe": "Live Object Model (LOM) inspection and mutation",
         "device list|params|set|set-display|select|insert|delete": "Live device & parameter control",
+        "menu list|click|save|save-as|collect-and-save|export|freeze|bounce": "Headless Live menu bar via agent-desktop",
         "plugins list": "Query scanned VST2/VST3/AU plug-in database",
         "live <args...>": "Forward to ableton-cli Remote Script (ping, doctor, transport...)",
         "help": "Show this help",

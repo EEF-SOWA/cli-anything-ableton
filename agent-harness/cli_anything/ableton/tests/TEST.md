@@ -61,3 +61,12 @@ cli_anything/ableton/tests/test_full_e2e.py::test_session_dry_run_via_cli_runner
 ```
 
 - **Backend verified**: Real running Ableton Live 12 (`127.0.0.1:8766`, `protocol_version: 3`, `remote_script_version: 0.6.0`), `lom describe song` (`mod_mapping_device`, `sync_parameter_changes`), `lom call song sync_parameter_changes`, and `device list`.
+
+## 6. Headless `agent-desktop` Menu Integration Validation (`2026-12-02`)
+
+```text
+collecting ... [_resolve_cli] Using installed command: /Users/sungha/.local/bin/cli-anything-ableton
+collected 16 items
+
+16 passed in 6.56s (including test_desktop_menu_extract_and_click and test_live_agent_desktop_menu_dry_run)
+```

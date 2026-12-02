@@ -222,6 +222,20 @@ class TestCLISubprocess:
         assert dev_res.returncode == 0, dev_res.stderr
         assert isinstance(json.loads(dev_res.stdout).get("tracks"), list)
 
+    def test_live_agent_desktop_menu_dry_run(self) -> None:
+        list_res = self._run(["--json", "menu", "list", "--query", "Save Live Set"])
+        assert list_res.returncode == 0, list_res.stderr
+        list_data = json.loads(list_res.stdout)
+        assert list_data["count"] >= 1
+
+        for preset in ("save", "export", "freeze"):
+            dry_res = self._run(["--json", "--dry-run", "menu", preset])
+            assert dry_res.returncode == 0, dry_res.stderr
+            dry_data = json.loads(dry_res.stdout)
+            assert dry_data["dry_run"] is True
+            assert dry_data["enabled"] is True
+            assert str(dry_data["ref_id"]).startswith("@")
+
 
 def test_session_dry_run_via_cli_runner(tmp_path: Path) -> None:
     sess = tmp_path / "sess.json"

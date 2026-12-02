@@ -421,3 +421,56 @@ def test_set_group_locators_shape_passthrough(
     assert "--curved" in forwarded
     assert "--track-index" in forwarded
     assert not sess.exists()
+
+
+def test_desktop_menu_extract_and_click(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cli_anything.ableton.core import desktop_menu
+
+    fake_tree = {
+        "role": "menu",
+        "children": [
+            {
+                "role": "menuitem",
+                "name": "File",
+                "children": [
+                    {
+                        "role": "menu",
+                        "name": "File",
+                        "children": [
+                            {"role": "menuitem", "name": "Save Live Set", "ref_id": "@s1:e1"},
+                            {
+                                "role": "menuitem",
+                                "name": "Export MIDI Clip...",
+                                "ref_id": "@s1:e2",
+                                "states": ["disabled"],
+                            },
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    clicked: list[list[str]] = []
+
+    def _fake_run(args: list[str]) -> dict[str, object]:
+        if args[0] == "snapshot":
+            return {"ok": True, "data": {"snapshot_id": "s1", "tree": fake_tree}}
+        clicked.append(args)
+        return {"ok": True, "data": {"clicked": args[1]}}
+
+    monkeypatch.setattr(desktop_menu, "_run_agent_desktop", _fake_run)
+
+    listed = desktop_menu.list_menu_items(query="save")
+    assert listed["count"] == 1
+    assert listed["items"][0]["ref_id"] == "@s1:e1"
+
+    dry = desktop_menu.click_menu_item("File", "Save Live Set", dry_run=True)
+    assert dry["dry_run"] is True
+    assert clicked == []
+
+    live_click = desktop_menu.click_menu_item("File", "Save Live Set", dry_run=False)
+    assert live_click["ok"] is True
+    assert clicked == [["click", "@s1:e1"]]
+
+    with pytest.raises(RuntimeError, match="disabled"):
+        desktop_menu.click_menu_item("File", "Export MIDI Clip...")
