@@ -35,3 +35,29 @@ cli_anything/ableton/tests/test_full_e2e.py::test_session_dry_run_via_cli_runner
 ```
 
 - **Coverage Notes**: Real `Ableton Live 12 Suite.app` schema, `Live-plugins-1.db` SQLite DB, gzipped `.als` Bezier curve automation, `lom`/`device`/`set` CLI delegation & help, and `cli-anything-ableton` installed subprocess verified. Live TCP Remote Script (`live ping`, live `lom`/`device` execution) requires Ableton Live running.
+
+## 5. Live Ableton 12 Runtime Validation (`2026-12-02`)
+
+```text
+collecting ... [_resolve_cli] Using installed command: /Users/sungha/.local/bin/cli-anything-ableton
+collected 14 items
+
+cli_anything/ableton/tests/test_core.py::test_session_record_undo_redo_and_persistence PASSED
+cli_anything/ableton/tests/test_core.py::test_session_undo_redo_empty_raises PASSED
+cli_anything/ableton/tests/test_core.py::test_save_session_dry_run_writes_nothing PASSED
+cli_anything/ableton/tests/test_core.py::test_find_ableton_cli_and_app_errors PASSED
+cli_anything/ableton/tests/test_core.py::test_lom_commands_passthrough_and_selectors PASSED
+cli_anything/ableton/tests/test_core.py::test_device_commands_passthrough PASSED
+cli_anything/ableton/tests/test_core.py::test_set_group_locators_shape_passthrough PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_help PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_schema_and_plugins_json PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_als_bezier_automation_and_session_auto_save PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_new_groups_help PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_set_locators_and_shape_dry_run_subprocess PASSED
+cli_anything/ableton/tests/test_full_e2e.py::TestCLISubprocess::test_live_ableton_runtime_backend PASSED
+cli_anything/ableton/tests/test_full_e2e.py::test_session_dry_run_via_cli_runner PASSED
+
+14 passed in 4.19s
+```
+
+- **Backend verified**: Real running Ableton Live 12 (`127.0.0.1:8766`, `protocol_version: 3`, `remote_script_version: 0.6.0`), `lom describe song` (`mod_mapping_device`, `sync_parameter_changes`), `lom call song sync_parameter_changes`, and `device list`.

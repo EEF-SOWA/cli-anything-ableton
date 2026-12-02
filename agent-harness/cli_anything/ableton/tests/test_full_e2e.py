@@ -19,10 +19,12 @@ def _resolve_cli(name: str) -> list[str]:
     force = os.environ.get("CLI_ANYTHING_FORCE_INSTALLED", "").strip() == "1"
     path = shutil.which(name)
     if path:
+        print(f"[_resolve_cli] Using installed command: {path}")
         return [path]
     if force:
         raise RuntimeError(f"{name} not found in PATH. Install with: uv pip install -e .")
     module = name.replace("cli-anything-", "cli_anything.") + "." + name.split("-")[-1] + "_cli"
+    print(f"[_resolve_cli] Falling back to: {sys.executable} -m {module}")
     return [sys.executable, "-m", module]
 
 
@@ -199,6 +201,26 @@ class TestCLISubprocess:
         assert json.loads(shape_res.stdout)
         assert not out.exists()
         assert not sess.exists()
+
+    def test_live_ableton_runtime_backend(self) -> None:
+        ping_res = self._run(["--json", "live", "ping"])
+        assert ping_res.returncode == 0, ping_res.stderr
+        ping_data = json.loads(ping_res.stdout)
+        assert ping_data["ok"] is True
+        assert ping_data["result"]["protocol_version"] == 3
+
+        desc_res = self._run(["--json", "lom", "describe", "song"])
+        assert desc_res.returncode == 0, desc_res.stderr
+        desc_data = json.loads(desc_res.stdout)
+        assert "mod_mapping_device" in desc_data["props"]
+        assert "sync_parameter_changes" in desc_data["methods"]
+
+        sync_res = self._run(["--json", "lom", "call", "song", "sync_parameter_changes"])
+        assert sync_res.returncode == 0, sync_res.stderr
+
+        dev_res = self._run(["--json", "device", "list"])
+        assert dev_res.returncode == 0, dev_res.stderr
+        assert isinstance(json.loads(dev_res.stdout).get("tracks"), list)
 
 
 def test_session_dry_run_via_cli_runner(tmp_path: Path) -> None:
